@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { ListTodo, Home, CirclePlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import SettingsItem from '@/components/settings/SettingsItem';
-import AriaNgRpcSettingsMenu from '@/features/settings/AriaNgRpcSettingsMenu';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useTaskStore } from '@/stores/taskStore';
 import RpcConnectionCard from './RpcConnectionCard';
@@ -9,20 +10,47 @@ import TopBar from '@/components/TopBar';
 import SettingsSection from '@/components/settings/SettingsSection';
 import SettingsMenu from '@/features/settings/SettingsMenu';
 import AriaNgSettingsMenu from '@/features/settings/AriaNgSettingsMenu';
+import { hasHandledInitialConnection, markInitialConnectionHandled } from './homeAutoRedirect';
 
 export default function HomePage() {
     const { t } = useTranslation();
-    const rpcStatus = useTaskStore((state) => state.rpcStatus);
+    const navigate = useNavigate();
 
     useScrollRestoration('home');
 
-    if (rpcStatus !== 'Connected') {
-        return (
-            <section className="space-y-3">
-                <AriaNgRpcSettingsMenu />
-            </section>
-        );
-    }
+    useEffect(() => {
+        if (hasHandledInitialConnection()) {
+            return;
+        }
+
+        if (useTaskStore.getState().rpcStatus === 'Connected') {
+            markInitialConnectionHandled();
+            return;
+        }
+
+        let connected = false;
+
+        const unsubscribe = useTaskStore.subscribe((state) => {
+            if (state.rpcStatus === 'Connected') {
+                connected = true;
+            }
+        });
+
+        const timer = window.setTimeout(() => {
+            if (connected || useTaskStore.getState().rpcStatus === 'Connected') {
+                markInitialConnectionHandled();
+                return;
+            }
+
+            markInitialConnectionHandled();
+            navigate('/ariang/rpc', { replace: true });
+        }, 2000);
+
+        return () => {
+            unsubscribe();
+            window.clearTimeout(timer);
+        };
+    }, [navigate]);
 
     return (
         <>

@@ -38,12 +38,14 @@ export default function RpcConnectionCard() {
     }, []);
 
     const rpcDisplayName = getCurrentRpcDisplayName();
+    const statusClass =
+        rpcStatus === 'Connected' ? 'bg-success' : rpcStatus === 'Disconnected' ? 'bg-danger' : 'bg-warning';
 
     return (
         <SettingsCard className="p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{t('Connection Status')}</span>
-                <span className="badge bg-success">{t(rpcStatus)}</span>
+                <span className={'badge ' + statusClass}>{t(rpcStatus)}</span>
             </div>
 
             <div className="mt-1 truncate text-sm text-gray-500 dark:text-gray-400" title={rpcDisplayName}>

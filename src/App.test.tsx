@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { ariaNgDefaultOptions } from './config/constants';
+import { resetInitialConnectionCheck } from './features/home/homeAutoRedirect';
 import { addNewRpcSetting, getAllRpcSettings, getOptions, updateRpcSetting } from './services/settingService';
 import { useNewTaskStore } from './stores/newTaskStore';
 import { useRpcDraftStore } from './stores/rpcDraftStore';
@@ -47,14 +48,27 @@ afterEach(() => {
     useRpcDraftStore.setState({ drafts: {} });
     useNewTaskStore.getState().reset();
     useTaskStore.setState({ tasks: [], rpcStatus: 'Connecting', searchKeyword: '' });
+    resetInitialConnectionCheck();
 });
 
 describe('App', () => {
     it('renders the application layout', () => {
         render(<App />);
 
-        expect(screen.getByRole('link', { name: 'Add New RPC Setting' })).toBeTruthy();
-        expect(screen.getByText('localhost:6800')).toBeTruthy();
+        expect(screen.getByText('Connection Status')).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Tasks' })).toBeTruthy();
+        expect(screen.getByText('http://localhost:6800')).toBeTruthy();
+    });
+
+    it('redirects to the rpc settings page when not connected within 2 seconds', async () => {
+        render(<App />);
+
+        await waitFor(
+            () => {
+                expect(window.location.hash).toBe('#/ariang/rpc');
+            },
+            { timeout: 3000 },
+        );
     });
 
     it('reserves bottom padding for the floating bottom bar in the scroll container', () => {
